@@ -1,171 +1,89 @@
 # Content Layer Systems Demo
 
-A Next.js 15 project demonstrating four different content management approaches, each with unique strengths for different use cases.
+An Astro site on Cloudflare Workers (https://content.cntmgmt.com) that shows four ways to keep
+content in a repository, side by side, and serves as a test site for cntmgmt.
 
 ## Content Systems Compared
 
-| System           | Format       | Admin UI | Type Safety | Best For                       |
-| ---------------- | ------------ | -------- | ----------- | ------------------------------ |
-| **Contentlayer** | Markdown/MDX | No       | Excellent   | Developer blogs, documentation |
-| **Keystatic**    | Markdoc      | Yes      | Good        | Team content editing           |
-| **Velite**       | Markdown     | No       | Good        | Custom transformations         |
-| **EditorJS**     | JSON         | External | Manual      | Headless CMS integrations      |
+| System                        | Format           | Admin UI           | Best For                      |
+| ----------------------------- | ---------------- | ------------------ | ----------------------------- |
+| **Astro content collections** | Markdown         | No (cntmgmt)       | Sites built on Astro          |
+| **Keystatic**                 | Markdoc          | Yes (`/keystatic`) | Team content editing          |
+| **Velite**                    | Markdown, others | No                 | Custom loaders and transforms |
+| **EditorJS** (via Velite)     | JSON blocks      | `/editorjs`        | Block-based, headless content |
+
+Contentlayer was part of the demo until the move from Next.js to Astro (March 2026), and is gone.
 
 ## Quick Start
 
 ```bash
-# Install dependencies
 bun install
-# or
-yarn install
-
-# Run development server (content + Next.js)
-bun run dev
-# or
-yarn dev
-
-# Build for production
-bun run build
+bun run dev      # Velite in watch mode plus astro dev, on PORT from .env.development
+bun run build    # Velite, then astro build
+bun run check    # prettier check, eslint, astro check (what CI runs)
+bun run prep     # format and lint fix
 ```
-
-The app will be available at [http://localhost:3000](http://localhost:3000)
 
 ## Project Structure
 
 ```
-├── app/
-│   ├── page.tsx              # Main demo page showing all content systems
-│   ├── posts/[slug]/         # Contentlayer post detail pages
-│   ├── keystatic/            # Keystatic admin UI routes
-│   └── api/keystatic/        # Keystatic API routes
+├── src/
+│   ├── content/posts/        # Markdown posts for Astro content collections
+│   ├── content.config.ts     # The Astro collections
+│   ├── pages/                # index, posts/[id], editorjs, api/editorjs, cntmgmt-preview
+│   ├── components/           # HomeView, PostView, EditorJSApp
+│   └── lib/                  # posts, keystatic, markdown, schema; cntmgmt/ (vendored helper)
 ├── content/
-│   ├── contentlayer/posts/   # Markdown posts for Contentlayer
 │   ├── keystatic/posts/      # Markdoc posts for Keystatic
-│   └── velite/
-│       ├── posts/            # Markdown posts for Velite
-│       ├── articles/         # EditorJS JSON articles
-│       └── files/            # Shared static files (images)
-├── contentlayer.config.ts    # Contentlayer schema definition
-├── keystatic.config.ts       # Keystatic schema definition
-└── velite.config.ts          # Velite schema + EditorJS loader
+│   └── velite/               # posts, articles (EditorJS), pages, html, jekyll-posts, config, data, files
+├── keystatic.config.ts       # Keystatic schema
+├── velite.config.ts          # Velite schema and the EditorJS loader
+├── cntmgmt.config.json       # What cntmgmt edits
+└── wrangler.toml             # The Worker and its preview deployment
 ```
-
-## Using Keystatic Admin UI
-
-Keystatic provides a visual interface for content editing without touching code.
-
-1. Start the development server: `bun run dev`
-2. Navigate to [http://localhost:3000/keystatic](http://localhost:3000/keystatic)
-3. Create, edit, or delete posts through the visual interface
-4. Changes are saved directly to `content/keystatic/posts/`
-
-### Keystatic Features
-
-- **Slug auto-generation** from title
-- **Date picker** for published dates
-- **Multi-line text** for descriptions
-- **Tag arrays** for categorization
-- **Markdoc content** with live preview
-- **Git-backed storage** - no database required
 
 ## Content Layer Details
 
-### Contentlayer
+### Astro content collections
 
-**Config:** `contentlayer.config.ts`
+**Config:** `src/content.config.ts` (schema in `src/lib/schema.ts`)
 
-Features demonstrated:
-
-- Type-safe content access via generated TypeScript types
-- Computed fields (URL, slug, reading time, word count)
-- Date parsing and formatting
-- Markdown to HTML conversion
-
-```typescript
-import { allPosts, Post } from 'contentlayer/generated'
-
-// Fully typed - IDE autocomplete works!
-const post: Post = allPosts[0]
-console.log(post.title) // string
-console.log(post.readingTime) // number (computed)
-console.log(post.url) // string (computed)
-```
+Posts in `src/content/posts/*.md`, loaded with Astro's `glob` loader and rendered at
+`/posts/<id>`. cntmgmt edits them as the "Astro posts" collection, with a live preview (below).
 
 ### Keystatic
 
 **Config:** `keystatic.config.ts`
 
-Features demonstrated:
-
-- Visual admin interface at `/keystatic`
+- Visual admin interface at `/keystatic` (under `astro dev` only: it writes local files)
 - Git-backed local storage
 - Markdoc format with component support
-- Field validation and defaults
-- Array fields for tags
+- Field validation and defaults, array fields for tags
 
 ### Velite
 
 **Config:** `velite.config.ts`
 
-Features demonstrated:
-
 - Custom EditorJS loader using `defineLoader`
 - Image processing with blur placeholders
-- Metadata extraction (word count, reading time)
-- Table of contents generation
+- Metadata extraction (word count, reading time), table of contents, excerpts
 - Computed permalink fields
-- Excerpt extraction
 
 ### EditorJS via Velite
 
-**Files:** `*.editorjs` + `*.meta.json`
+**Files:** `*.editorjs` + `*.meta.json` in `content/velite/articles/`
 
-Features demonstrated:
-
-- Block-based JSON content structure
-- Custom Velite loader using `editorjs-html`
+- Block-based JSON content, turned into HTML at build time with `editorjs-html`
 - Companion metadata files for extended fields
-- JSON to HTML conversion at build time
+- An editor at `/editorjs` (under `astro dev` only)
 
 Supported block types: paragraph, header (H1-H6), code, lists, quotes, images
 
-## Development Scripts
-
-```bash
-# Development (runs both Velite content build and Next.js)
-bun run dev
-
-# Build content only (Velite)
-bun run dev:content
-
-# Build Next.js only
-bun run dev:next
-
-# Production build (content then Next.js)
-bun run build
-
-# Lint and format code
-bun run prep
-```
-
 ## Adding New Content
 
-### Contentlayer Post
+### Astro post
 
-Create `content/contentlayer/posts/my-post.md`:
-
-```markdown
----
-title: 'My New Post'
-date: 2024-12-28
-description: 'Post description'
-author: 'Your Name'
-tags: ['tag1', 'tag2']
-featured: true
----
-
-Your markdown content here...
-```
+Create `src/content/posts/my-post.md` with the front matter in `src/lib/schema.ts`.
 
 ### Keystatic Post
 
@@ -247,24 +165,15 @@ Your markdown content here...
 
 ## Tech Stack
 
-- **Next.js 15** with App Router
-- **React 19**
-- **TypeScript 5**
-- **Tailwind CSS 3** with Typography plugin
-- **contentlayer2** - Type-safe content layer
-- **@keystatic/core** - Git-backed CMS
-- **velite** - Modern content loader
-- **editorjs-html** - EditorJS to HTML conversion
-- **date-fns** - Date formatting
+- **Astro 7** with the Cloudflare adapter, deployed as a Worker
+- **React 19** for the EditorJS island
+- **TypeScript 5**, **Tailwind CSS 4**
+- **@keystatic/core** and **@keystatic/astro**
+- **velite** with **editorjs-html**
 
 ## Generated Files
 
-Content systems generate files during build:
-
-- `.contentlayer/generated/` - Contentlayer types and data
-- `.velite/` - Velite types and data (posts.json, articles.json)
-
-These are gitignored and regenerated on each build.
+- `.velite/`: Velite's types and data (posts.json, articles.json), gitignored and rebuilt on each build.
 
 ## cntmgmt live preview
 

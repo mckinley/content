@@ -15,15 +15,20 @@ This is a technical demo site for scientists and developers. Maintain:
 
 This project demonstrates 4 content layer approaches:
 
-1. **Contentlayer** - Type-safe markdown
+1. **Astro content collections** - Markdown posts in `src/content/posts`, edited through cntmgmt
 2. **Keystatic** - Git-backed CMS with admin UI at `/keystatic`
 3. **Velite** - Custom loaders and transformations
 4. **EditorJS** - Block-based JSON via Velite
 
+Contentlayer was dropped in the move to Astro (March 2026). Keep `cntmgmt.config.json` in step
+with the content folders: a collection whose folder is gone shows as a problem in cntmgmt.
+
 ## Admin Interfaces
 
+Both write local files, so they work under `astro dev` only:
+
 - Keystatic: `/keystatic`
-- EditorJS: `/admin/editorjs`
+- EditorJS: `/editorjs`
 
 ## Search
 
